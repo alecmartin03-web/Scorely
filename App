@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Movie Critique Helper</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; margin: 40px; }
+    button {
+      font-size: 28px;
+      margin: 15px;
+      padding: 16px 32px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+    }
+    #score { font-size: 24px; margin: 15px 0; }
+
+    /* Progress bar */
+    #progressContainer {
+      width: 80%;
+      max-width: 500px;
+      height: 20px;
+      background: #ddd;
+      border-radius: 10px;
+      margin: 20px auto;
+      overflow: hidden;
+    }
+    #progressBar {
+      height: 100%;
+      width: 0%;
+      background: red;
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+
+    /* Utility buttons */
+    .small-btn {
+      font-size: 16px;
+      padding: 8px 16px;
+      margin: 5px;
+      background: #555;
+      color: white;
+    }
+
+    #log { margin-top: 20px; text-align: left; }
+  </style>
+</head>
+<body>
+
+  <h1>Movie Critique Helper</h1>
+
+  <div id="score">Score: 0 / 10</div>
+  <div id="progressContainer"><div id="progressBar"></div></div>
+
+  <!-- Utility buttons (smaller, above voting) -->
+  <button class="small-btn" onclick="startTimer()">▶️ Start Timer</button>
+  <button class="small-btn" onclick="restart()">🔄 Restart</button>
+  <button class="small-btn" onclick="finish()">✅ Finish</button>
+  <br>
+
+  <!-- Main voting buttons -->
+  <button style="background: #4CAF50; color: white;" onclick="vote(0.5)">👍 Upvote</button>
+  <button style="background: #F44336; color: white;" onclick="vote(-0.5)">👎 Downvote</button>
+
+  <div id="log">
+    <h2>Votes:</h2>
+    <ul id="voteList"></ul>
+  </div>
+
+  <script>
+    const scoreDisplay = document.getElementById("score");
+    const progressBar = document.getElementById("progressBar");
+    const voteList = document.getElementById("voteList");
+
+    let rawScore = 0; // includes hidden debt
+    let visibleScore = 0; // clamped for display
+    let timerRunning = false;
+    let startTime = 0;
+
+    function startTimer() {
+      startTime = Date.now();
+      timerRunning = true;
+    }
+
+    function formatTime(ms) {
+      let totalSec = Math.floor(ms / 1000);
+      let hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      let mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      let secs = String(totalSec % 60).padStart(2, '0');
+      return `${hrs}:${mins}:${secs}`;
+    }
+
+    function vote(value) {
+      rawScore += value;
+
+      // Clamp visible score between 0–10
+      visibleScore = Math.min(10, Math.max(0, rawScore));
+      visibleScore = Math.round(visibleScore * 2) / 2; // step .5
+
+      // Update score display
+      scoreDisplay.textContent = `Score: ${visibleScore} / 10`;
+
+      // Update progress bar
+      let percent = (visibleScore / 10) * 100;
+      progressBar.style.width = percent + "%";
+
+      if (visibleScore <= 3) {
+        progressBar.style.background = "red";
+      } else if (visibleScore <= 6.5) {
+        progressBar.style.background = "yellow";
+      } else if (visibleScore < 10) {
+        progressBar.style.background = "green";
+      } else {
+        progressBar.style.background = "blue";
+      }
+
+      // Time log
+      let timeStamp = timerRunning ? formatTime(Date.now() - startTime) : "No timer";
+      const li = document.createElement("li");
+      li.textContent = `${value > 0 ? "👍" : "👎"} at ${timeStamp} (Score: ${visibleScore})`;
+      voteList.appendChild(li);
+    }
+
+    function restart() {
+      rawScore = 0;
+      visibleScore = 0;
+      scoreDisplay.textContent = "Score: 0 / 10";
+      progressBar.style.width = "0%";
+      progressBar.style.background = "red";
+      voteList.innerHTML = "";
+      timerRunning = false;
+      startTime = 0;
+    }
+
+    function finish() {
+      alert(`Final Rating: ${visibleScore} / 10`);
+    }
+  </script>
+
+</body>
+</html>
